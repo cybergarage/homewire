@@ -189,6 +189,7 @@ func serve(args []string) error {
 		}()
 		// The setup code is not logged: the API and the UI show it.
 		slog.Info("the Matter bridge started", "port", b.Port(), "commissionable", b.CommissioningWindowOpen())
+		defer b.Attach(h)()
 		bridgeState = b
 	}
 

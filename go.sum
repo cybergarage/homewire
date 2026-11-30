@@ -5,8 +5,8 @@ github.com/cybergarage/go-ble v0.9.3/go.mod h1:2b1aFT2eaVG4O4YGd5JPZp5L3a2Tgtoq6
 github.com/cybergarage/go-logger v1.3.12/go.mod h1:3/G/eFtmCZDWlw6+D6tJHffynx0Qe8sMWHXojwLN/Pg=
 github.com/cybergarage/go-logger v1.4.0 h1:Q4v7BTsRU/0BidBjOSR1+mjJ7qGe67JMS28+zWiVHHk=
 github.com/cybergarage/go-logger v1.4.0/go.mod h1:3/G/eFtmCZDWlw6+D6tJHffynx0Qe8sMWHXojwLN/Pg=
-github.com/cybergarage/go-matter v1.0.2-0.20261130065814-098af3f2ba06 h1:PoxUSgF9hXg6Ml7VXKoiWIQtxSI/CBSmwieCwCN7ztw=
-github.com/cybergarage/go-matter v1.0.2-0.20261130065814-098af3f2ba06/go.mod h1:ZYHfUbIShhqla9DpZV2OMzh3dBdBPvc4CJOlPEDHc/I=
+github.com/cybergarage/go-matter v1.0.2-0.20261130095524-a83097b1493b h1:Jfbqmv8oqTXtuvs1ZnuDI9Oavq2Px9ksUKpUbnc7S/w=
+github.com/cybergarage/go-matter v1.0.2-0.20261130095524-a83097b1493b/go.mod h1:ZYHfUbIShhqla9DpZV2OMzh3dBdBPvc4CJOlPEDHc/I=
 github.com/cybergarage/go-mdns v1.0.1 h1:UlcjqkyofpGVtCI/APK2YUqJEaGUmc88GrhfzQp4mM0=
 github.com/cybergarage/go-mdns v1.0.1/go.mod h1:Wy625/55lF5XTOV0Dfnnj+jBq1iURE5ulWsheTfafNo=
 github.com/cybergarage/go-safecast v1.3.5 h1:dCroj5TEEhwLVMGCzWQgQLBrtbSWTb8JNw/8UQMtt1E=
