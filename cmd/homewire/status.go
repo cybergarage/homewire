@@ -36,6 +36,37 @@ type hubStatus struct {
 	FabricID     string `json:"fabricId"`
 }
 
+type bridgeStatus struct {
+	Enabled                 bool     `json:"enabled"`
+	Port                    int      `json:"port"`
+	CommissioningWindowOpen bool     `json:"commissioningWindowOpen"`
+	Exposed                 []string `json:"exposed"`
+	Ecosystems              []struct {
+		Name string `json:"name"`
+	} `json:"ecosystems"`
+}
+
+// line tells the state of the bridge in one line; the codes are left to
+// the web UI.
+func (b bridgeStatus) line() string {
+	if !b.Enabled {
+		return "Matter bridge off"
+	}
+	names := make([]string, 0, len(b.Ecosystems))
+	for _, e := range b.Ecosystems {
+		names = append(names, e.Name)
+	}
+	ecosystems := "no app has added it"
+	if len(names) != 0 {
+		ecosystems = "added to " + strings.Join(names, ", ")
+	}
+	line := fmt.Sprintf("Matter bridge on UDP %d, %s, showing %d device(s)", b.Port, ecosystems, len(b.Exposed))
+	if b.CommissioningWindowOpen {
+		line += "; pairing window open"
+	}
+	return line
+}
+
 type nodeStatus struct {
 	ID         string `json:"id"`
 	Status     string `json:"status"`
@@ -92,11 +123,17 @@ func statusCommand(args []string) error {
 	if err := c.call("GET", "/api/v1/nodes", &nodes); err != nil {
 		return err
 	}
-	printStatus(os.Stdout, c.info, hub, nodes.Nodes)
+	// A hub of before the bridge has no such API: the line is left out.
+	var bridge *bridgeStatus
+	var b bridgeStatus
+	if c.call("GET", "/api/v1/bridge", &b) == nil {
+		bridge = &b
+	}
+	printStatus(os.Stdout, c.info, hub, bridge, nodes.Nodes)
 	return nil
 }
 
-func printStatus(w io.Writer, info serveInfo, hub hubStatus, nodes []nodeStatus) {
+func printStatus(w io.Writer, info serveInfo, hub hubStatus, bridge *bridgeStatus, nodes []nodeStatus) {
 	auth := "not required"
 	if hub.AuthRequired {
 		auth = "required"
@@ -104,6 +141,9 @@ func printStatus(w io.Writer, info serveInfo, hub hubStatus, nodes []nodeStatus)
 	fmt.Fprintf(w, "homewire %s, listening on %s (access token %s), since %s\n", hub.Version, info.Listen, auth, info.StartedAt.Local().Format("2006-01-02 15:04"))
 	if hub.FabricID != "" {
 		fmt.Fprintf(w, "Fabric %s\n", hub.FabricID)
+	}
+	if bridge != nil {
+		fmt.Fprintln(w, bridge.line())
 	}
 	online := 0
 	for _, n := range nodes {

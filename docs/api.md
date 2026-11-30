@@ -18,6 +18,11 @@ All paths are under `/api/v1`. Errors are `{"error": {"code": "...", "message": 
 | `DELETE /nodes/{id}` | Token | Removes a node; see below |
 | `POST /commissioning` | Token | Starts adding a device; see below |
 | `GET /commissioning` | Token | `{"commissioning": commissioning}`, the latest one, or `null` |
+| `GET /bridge` | Token | The Matter bridge; see below |
+| `POST /bridge/window` | Token | Opens the bridge's pairing window; see below |
+| `DELETE /bridge/window` | Token | Closes it |
+| `DELETE /bridge/ecosystems/{index}` | Token | Removes the bridge from an ecosystem; see below |
+| `PUT /nodes/{id}/bridge` | Token | Body `{"exposed": bool}`: whether the bridge shows the node |
 | `GET /hub` | Token | `{"version": "...", "authRequired": bool, "fabricId": "<16 hex digits>", "nodes": {"total": n, "online": n}}` |
 
 A node:
@@ -129,10 +134,14 @@ The hub does not log or keep the codes. `DELETE /nodes/{id}/share` closes the wi
 `GET /bridge` answers the state of the Matter bridge (`homewire serve -bridge`): `{"enabled": false}` when it does not run, and otherwise
 
 ```json
-{"enabled": true, "port": 5540, "commissioningWindowOpen": true, "manualCode": "...", "qrCode": "MT:..."}
+{"enabled": true, "port": 5540, "commissioningWindowOpen": true, "manualCode": "1234-567-8901", "qrCode": "MT:...",
+ "ecosystems": [{"index": 1, "vendorId": 24582, "name": "Google Home"}], "exposed": ["<16 hex digits>"]}
 ```
 
-The codes add the bridge to an ecosystem while its commissioning window is open: while the bridge is on no ecosystem's fabric yet. They are the bridge's setup code, made at its first start and kept in its data directory; the hub does not log them, and the answer is not cached.
+- The codes add the bridge to an ecosystem while its pairing window is open: while the bridge is on no ecosystem's fabric, or after `POST /bridge/window` opened it for another for 15 minutes (`409` `busy` when it is open already). They are the bridge's setup code, made at its first start and kept in its data directory; the hub does not log them, and the answer is not cached.
+- `ecosystems` are the fabrics the bridge is on, named by their vendor when the hub knows it. `DELETE /bridge/ecosystems/{index}` removes the bridge from one (`404` when it is on no such fabric): that ecosystem loses the bridge and its devices.
+- `exposed` are the nodes the bridge shows. `PUT /nodes/{id}/bridge` with `{"exposed": true}` shows a node, as a bridged device of its own shape; `false` hides it. A node keeps its endpoint on the bridge when hidden and shown again.
+- Without the bridge, the calls which change it answer `409` `bridge_disabled`.
 
 ## Removing a node
 

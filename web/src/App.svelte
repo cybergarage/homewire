@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { ApiError, getCommissioning, getHealth, getHub, getSession, openEvents, signIn, signOut } from './api';
-  import type { Commissioning, Hub, MatterNode } from './api';
+  import { ApiError, getBridge, getCommissioning, getHealth, getHub, getSession, openEvents, signIn, signOut } from './api';
+  import type { Bridge, Commissioning, Hub, MatterNode } from './api';
   import AddDevice from './AddDevice.svelte';
+  import BridgePanel from './BridgePanel.svelte';
   import DeviceCard from './DeviceCard.svelte';
   import { nodeName, withAttributes, withNode, withStatus } from './nodes';
 
@@ -20,6 +21,16 @@
   let commissioning = $state<Commissioning | null>(null);
   // What the hub said after this page removed a device.
   let notice = $state('');
+  // The Matter bridge; null until read, or when the hub is older.
+  let bridge = $state<Bridge | null>(null);
+
+  function exposedChanged(id: string, exposed: boolean) {
+    if (!bridge) {
+      return;
+    }
+    const others = (bridge.exposed ?? []).filter((n) => n !== id);
+    bridge = { ...bridge, exposed: exposed ? [...others, id] : others };
+  }
 
   function removed(name: string, fromDevice: boolean) {
     notice = fromDevice
@@ -92,6 +103,7 @@
         return;
       }
       hub = await getHub();
+      bridge = await getBridge().catch(() => null);
       view = 'home';
       startEvents();
     } catch (err) {
@@ -202,6 +214,9 @@
         {#if hub?.fabricId}<span class="fabric">· Fabric {hub.fabricId}</span>{/if}
       {/if}
     </div>
+    {#if bridge?.enabled}
+      <BridgePanel {bridge} onchange={(b) => (bridge = b)} />
+    {/if}
     <AddDevice
       {commissioning}
       nameOf={(id) => {
@@ -224,7 +239,13 @@
     {:else}
       <div class="devices">
         {#each nodes as node (node.id)}
-          <DeviceCard {node} onremoved={removed} />
+          <DeviceCard
+            {node}
+            onremoved={removed}
+            bridge={bridge?.enabled === true}
+            exposed={bridge?.exposed?.includes(node.id) ?? false}
+            onexposed={(value) => exposedChanged(node.id, value)}
+          />
         {/each}
       </div>
     {/if}

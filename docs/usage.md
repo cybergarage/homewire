@@ -45,6 +45,16 @@ The other way round works too: in the other app, open a pairing window for a dev
 
 The hub does not log or keep the codes: they are made for one window, and shown once.
 
+## Showing devices to Google Home, Alexa and other apps
+
+With the Matter bridge on (`homewire serve -bridge`, or `HOMEWIRE_BRIDGE=true` in `/etc/default/homewire`), the hub is also a Matter bridge, which the apps add once and which shows them the devices you choose; the hub relays their commands to the devices.
+
+1. The page shows **Matter bridge**, with a QR code and a setup code. In Google Home, Alexa or another app, add a Matter device and scan the code, or enter it. The app asks to confirm adding an uncertified device: the bridge is not a certified product.
+2. On each device's card, check **Show through the Matter bridge**. The apps then show the device under the bridge, and update it as the hub does. A device an app has already, added directly or shared with it, then shows twice in that app: show a device either way, not both.
+3. To add the bridge to one more app, use **Add to another app…**, which opens its pairing window for 15 minutes. **Remove…** next to an app removes the bridge from it.
+
+A device the hub cannot reach is shown unreachable. The bridge does not show a device's groups, scenes and bindings, which are each app's own.
+
 ## Removing a device
 
 **Remove device…** under a device's attributes removes it, after a confirmation. The hub sends the device RemoveFabric over its session with it, so the device itself leaves the hub's fabric; then the hub stops following it and deletes its record (`commissions/` in the data directory).

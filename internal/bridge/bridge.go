@@ -27,7 +27,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
+	"time"
 
 	"github.com/cybergarage/go-matter/matter/credentials/testcreds"
 	"github.com/cybergarage/go-matter/matter/datamodel"
@@ -293,6 +295,45 @@ func newSetup() (Setup, error) {
 	}
 }
 
+// WindowTimeout is how long the pairing window the user opens for
+// another ecosystem stays open: the longest the spec allows for the
+// device's own passcode (11.19.8.1: 15 minutes).
+const WindowTimeout = 15 * time.Minute
+
+// ErrWindowOpen is returned when the pairing window is open already.
+var ErrWindowOpen = device.ErrCommissioningWindowOpen
+
+// ErrNoFabric is returned for an ecosystem the bridge is not on.
+var ErrNoFabric = device.ErrNoFabric
+
+// Ecosystem is a fabric the bridge is on: an ecosystem which added it.
+type Ecosystem struct {
+	// Index is the fabric index on the bridge.
+	Index uint8 `json:"index"`
+	// VendorID is the vendor of the fabric, which names the ecosystem.
+	VendorID uint16 `json:"vendorId"`
+	// Name is the ecosystem's name, as far as the vendor tells it.
+	Name string `json:"name"`
+	// Label is the label the ecosystem gave its fabric, if any.
+	Label string `json:"label,omitempty"`
+}
+
+// ecosystemNames are the vendors of the ecosystems' fabrics (the CSA's
+// vendor IDs).
+var ecosystemNames = map[uint16]string{
+	0x6006: "Google Home",
+	0x1217: "Amazon Alexa",
+	0x1349: "Apple Home",
+	0x110A: "SmartThings",
+}
+
+func ecosystemName(vendorID uint16) string {
+	if name, ok := ecosystemNames[vendorID]; ok {
+		return name
+	}
+	return fmt.Sprintf("Vendor 0x%04X", vendorID)
+}
+
 // Status is the state of the bridge which the API and the UI report.
 type Status struct {
 	// Port is the UDP port the bridge listens on.
@@ -304,6 +345,10 @@ type Status struct {
 	// commissioning window is open.
 	ManualCode string `json:"manualCode"`
 	QRCode     string `json:"qrCode"`
+	// Ecosystems are the ecosystems which added the bridge.
+	Ecosystems []Ecosystem `json:"ecosystems"`
+	// Exposed are the nodes the bridge is to show, in hexadecimal.
+	Exposed []string `json:"exposed"`
 }
 
 // Status returns the state of the bridge.
@@ -312,10 +357,52 @@ func (b *Bridge) Status() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
+	fabrics, err := b.dev.Fabrics()
+	if err != nil {
+		return Status{}, err
+	}
+	ecosystems := make([]Ecosystem, 0, len(fabrics))
+	for _, f := range fabrics {
+		ecosystems = append(ecosystems, Ecosystem{Index: f.Index, VendorID: f.VendorID, Name: ecosystemName(f.VendorID), Label: f.Label})
+	}
+	b.mutex.Lock()
+	exposed := make([]string, 0, len(b.devices.Nodes))
+	for key, rec := range b.devices.Nodes {
+		if rec.Exposed {
+			exposed = append(exposed, key)
+		}
+	}
+	b.mutex.Unlock()
+	slices.Sort(exposed)
 	return Status{
 		Port:                    b.Port(),
 		CommissioningWindowOpen: b.CommissioningWindowOpen(),
 		ManualCode:              codes.ManualCode,
 		QRCode:                  codes.QRCode,
+		Ecosystems:              ecosystems,
+		Exposed:                 exposed,
 	}, nil
+}
+
+// OpenPairingWindow opens the bridge's pairing window for WindowTimeout,
+// for another ecosystem to add it with the bridge's codes, as each
+// ecosystem's own app does for the devices it shares (multi-admin).
+func (b *Bridge) OpenPairingWindow() error {
+	return b.dev.OpenCommissioningWindow(WindowTimeout)
+}
+
+// ClosePairingWindow closes the bridge's pairing window; one which is not
+// open is not an error.
+func (b *Bridge) ClosePairingWindow() error {
+	if !b.dev.IsCommissioningWindowOpen() {
+		return nil
+	}
+	return b.dev.CloseCommissioningWindow()
+}
+
+// RemoveEcosystem removes the bridge from an ecosystem's fabric: the
+// ecosystem loses the bridge and its devices. A bridge on no fabric any
+// more waits to be added again.
+func (b *Bridge) RemoveEcosystem(index uint8) error {
+	return b.dev.RemoveFabric(index)
 }

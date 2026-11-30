@@ -110,6 +110,10 @@ func New(cfg Config) *Server {
 	// Protected.
 	mux.Handle("GET /api/v1/hub", s.protected(s.handleHub))
 	mux.Handle("GET /api/v1/bridge", s.protected(s.handleBridge))
+	mux.Handle("POST /api/v1/bridge/window", s.protected(s.handleOpenBridgeWindow))
+	mux.Handle("DELETE /api/v1/bridge/window", s.protected(s.handleCloseBridgeWindow))
+	mux.Handle("DELETE /api/v1/bridge/ecosystems/{index}", s.protected(s.handleRemoveEcosystem))
+	mux.Handle("PUT /api/v1/nodes/{id}/bridge", s.protected(s.handleExposeNode))
 	mux.Handle("POST /api/v1/session/codes", s.protected(s.handleNewSignInCode))
 	mux.Handle("GET /api/v1/nodes", s.protected(s.handleNodes))
 	mux.Handle("GET /api/v1/nodes/{id}", s.protected(s.handleNode))
