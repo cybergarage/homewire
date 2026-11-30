@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/cybergarage/go-logger v1.4.0
-	github.com/cybergarage/go-matter v1.0.2-0.20261130134236-d086ef9db6a1
+	github.com/cybergarage/go-matter v1.0.2-0.20261130135734-552ab6e231e3
 )
 
 require (

@@ -16,6 +16,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"net"
@@ -216,8 +217,27 @@ func TestNodeName(t *testing.T) {
 		t.Fatalf("name() = %q", n.name())
 	}
 	var buf bytes.Buffer
-	printStatus(&buf, serveInfo{Listen: "0.0.0.0:8580"}, hubStatus{Version: "0.1.0", FabricID: "874CD694686ACA14"}, []nodeStatus{{ID: "87AE777C98261661", Status: "online", Attributes: n.Attributes}})
-	if !strings.Contains(buf.String(), "87AE777C98261661  online  Color Bulb") || !strings.Contains(buf.String(), "1 node(s), 1 online") {
+	printStatus(&buf, serveInfo{Listen: "0.0.0.0:8580"}, hubStatus{Version: "0.1.0", FabricID: "874CD694686ACA14"}, nil, []nodeStatus{{ID: "87AE777C98261661", Status: "online", Attributes: n.Attributes}})
+	if !strings.Contains(buf.String(), "87AE777C98261661  online  Color Bulb") || !strings.Contains(buf.String(), "1 node(s), 1 online") || strings.Contains(buf.String(), "bridge") {
+		t.Fatalf("status:\n%s", buf.String())
+	}
+}
+
+func TestBridgeStatusLine(t *testing.T) {
+	var b bridgeStatus
+	if b.line() != "Matter bridge off" {
+		t.Fatalf("off: %q", b.line())
+	}
+	if err := json.Unmarshal([]byte(`{"enabled": true, "port": 5540, "commissioningWindowOpen": true, "exposed": ["0000000000000011"], "ecosystems": [{"name": "Google Home"}, {"name": "Amazon Alexa"}], "manualCode": "34970112332"}`), &b); err != nil {
+		t.Fatal(err)
+	}
+	want := "Matter bridge on UDP 5540, added to Google Home, Amazon Alexa, showing 1 device(s); pairing window open"
+	if b.line() != want {
+		t.Fatalf("line = %q", b.line())
+	}
+	var buf bytes.Buffer
+	printStatus(&buf, serveInfo{Listen: "127.0.0.1:8580"}, hubStatus{Version: "1.1.0"}, &b, nil)
+	if !strings.Contains(buf.String(), want) || strings.Contains(buf.String(), "34970112332") {
 		t.Fatalf("status:\n%s", buf.String())
 	}
 }

@@ -15,11 +15,13 @@
 package bridge
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/cybergarage/go-matter/matter/encoding"
+	"github.com/cybergarage/homewire/internal/hub"
 )
 
 func TestSetupIsMadeOnceAndKept(t *testing.T) {
@@ -109,5 +111,51 @@ func TestBridge(t *testing.T) {
 	}
 	if err := b.Stop(); err != nil {
 		t.Fatalf("stopping twice: %v", err)
+	}
+}
+
+func TestPairingWindowAndEcosystems(t *testing.T) {
+	b, err := New(Config{DataDir: t.TempDir(), Address: ":0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = b.Stop() })
+	// A new bridge waits to be added.
+	if err := b.OpenPairingWindow(); !errors.Is(err, ErrWindowOpen) {
+		t.Fatalf("opening the window of a new bridge: %v", err)
+	}
+	if err := b.ClosePairingWindow(); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.ClosePairingWindow(); err != nil {
+		t.Fatalf("closing a closed window: %v", err)
+	}
+	if b.CommissioningWindowOpen() {
+		t.Fatal("the window is open")
+	}
+	if err := b.OpenPairingWindow(); err != nil {
+		t.Fatal(err)
+	}
+	st, err := b.Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !st.CommissioningWindowOpen || len(st.Ecosystems) != 0 || len(st.Exposed) != 0 {
+		t.Fatalf("Status = %+v", st)
+	}
+	if err := b.RemoveEcosystem(1); !errors.Is(err, ErrNoFabric) {
+		t.Fatalf("removing an ecosystem the bridge is not on: %v", err)
+	}
+	if err := b.SetExposed(hub.Node{ID: 0x1A}, true); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := b.Status(); len(st.Exposed) != 1 || st.Exposed[0] != "000000000000001A" {
+		t.Fatalf("Exposed = %v", st.Exposed)
+	}
+	if ecosystemName(0x6006) != "Google Home" || ecosystemName(0x1234) != "Vendor 0x1234" {
+		t.Fatal("ecosystem names")
 	}
 }

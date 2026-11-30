@@ -251,3 +251,41 @@ export const shareNode = (id: string) => request<Share>('POST', `/nodes/${id}/sh
 
 /** Closes the commissioning window of a node. */
 export const stopSharing = (id: string) => request<void>('DELETE', `/nodes/${id}/share`);
+
+/** An ecosystem which added the Matter bridge: a fabric of the bridge. */
+export interface Ecosystem {
+  index: number;
+  vendorId: number;
+  /** The ecosystem's name, or "Vendor 0x…" when the hub does not know it. */
+  name: string;
+  label?: string;
+}
+
+/** The state of the Matter bridge (homewire serve -bridge). */
+export interface Bridge {
+  enabled: boolean;
+  port?: number;
+  /** Whether an ecosystem can add the bridge now with the codes. */
+  commissioningWindowOpen?: boolean;
+  manualCode?: string;
+  qrCode?: string;
+  ecosystems?: Ecosystem[];
+  /** The nodes the bridge shows, by ID. */
+  exposed?: string[];
+}
+
+/** Reads the state of the Matter bridge. */
+export const getBridge = () => request<Bridge>('GET', '/bridge');
+
+/** Opens the bridge's pairing window, for another ecosystem to add it. */
+export const openBridgeWindow = () => request<Bridge>('POST', '/bridge/window');
+
+/** Closes the bridge's pairing window. */
+export const closeBridgeWindow = () => request<void>('DELETE', '/bridge/window');
+
+/** Removes the bridge from an ecosystem; its devices go from that ecosystem. */
+export const removeEcosystem = (index: number) => request<void>('DELETE', `/bridge/ecosystems/${index}`);
+
+/** Sets whether the bridge shows a node to the ecosystems. */
+export const setExposed = (id: string, exposed: boolean) =>
+  request<{ exposed: boolean }>('PUT', `/nodes/${id}/bridge`, { exposed });

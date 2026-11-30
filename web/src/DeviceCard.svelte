@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ApiError, removeNode } from './api';
+  import { ApiError, removeNode, setExposed } from './api';
   import type { MatterNode } from './api';
   import EndpointControls from './EndpointControls.svelte';
   import ShareDevice from './ShareDevice.svelte';
@@ -9,9 +9,31 @@
     node: MatterNode;
     /** Called once the hub removed the node; the card then goes. */
     onremoved?: (name: string, fromDevice: boolean) => void;
+    /** Whether the Matter bridge runs; the card then offers to show the device through it. */
+    bridge?: boolean;
+    /** Whether the bridge shows the device. */
+    exposed?: boolean;
+    /** Called when the bridge shows or hides the device. */
+    onexposed?: (exposed: boolean) => void;
   }
 
-  let { node, onremoved }: Props = $props();
+  let { node, onremoved, bridge = false, exposed = false, onexposed }: Props = $props();
+
+  let exposing = $state(false);
+  let exposeError = $state('');
+
+  async function expose(value: boolean) {
+    exposing = true;
+    exposeError = '';
+    try {
+      await setExposed(node.id, value);
+      onexposed?.(value);
+    } catch (err) {
+      exposeError = err instanceof Error ? err.message : String(err);
+    } finally {
+      exposing = false;
+    }
+  }
 
   let open = $state(false);
   let sharing = $state(false);
@@ -73,6 +95,20 @@
     </ul>
   {:else if node.status === 'connecting'}
     <p class="hint">Waiting for the first report.</p>
+  {/if}
+
+  {#if bridge}
+    <label class="expose">
+      <input type="checkbox" checked={exposed} disabled={exposing} onchange={(e) => expose(e.currentTarget.checked)} />
+      Show through the Matter bridge
+    </label>
+    {#if exposed}
+      <p class="hint">
+        Google Home, Alexa and the other apps which added the bridge show this device. If an app has it already, added
+        directly, it may show it twice.
+      </p>
+    {/if}
+    {#if exposeError}<p class="problem">{exposeError}</p>{/if}
   {/if}
 
   <button class="toggle" aria-expanded={open} onclick={() => (open = !open)}>
@@ -142,6 +178,14 @@
 </article>
 
 <style>
+  .expose {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+  }
+
   .device {
     background: var(--surface);
     border: 1px solid var(--line);
