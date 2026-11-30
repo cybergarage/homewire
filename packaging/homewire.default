@@ -16,5 +16,9 @@
 # Require the access token on the loopback interface too.
 #HOMEWIRE_REQUIRE_AUTH=true
 
+# Run the Matter bridge, which shows the hub's devices to Google Home,
+# Alexa and other ecosystems. It listens on UDP 5540.
+#HOMEWIRE_BRIDGE=true
+
 # debug, info, warn or error.
 #HOMEWIRE_LOG_LEVEL=info

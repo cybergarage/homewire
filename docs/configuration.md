@@ -25,6 +25,7 @@ The subcommands of `homewire`, and the options of `homewire serve`. The system s
 | `-log-level` | `info` | `debug`, `info`, `warn` or `error`. go-matter's own messages are logged with `component=go-matter`: all of them at `debug` (each step of commissioning and of each session), only its warnings and errors otherwise |
 | `-allowed-host` | | Host name by which browsers may reach the hub; repeatable |
 | `-require-auth` | off | Require the access token on the loopback interface too |
+| `-bridge` | off | Run the Matter bridge, which shows the hub's devices to Google Home, Alexa and other ecosystems; it listens on UDP 5540. Its fabrics and its setup code are kept in `bridge/` of the data directory |
 
 Each option can also be given in the environment, as `HOMEWIRE_` and the option's name in capitals with `_` for `-`: `HOMEWIRE_LISTEN=0.0.0.0:8580`, `HOMEWIRE_DATA_DIR=/var/lib/homewire`. `HOMEWIRE_ALLOWED_HOST` takes a list, separated by commas or spaces. An option on the command line wins over its variable.
 

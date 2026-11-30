@@ -6,7 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **The Matter bridge** (`homewire serve -bridge`, or `HOMEWIRE_BRIDGE=true`; off by default): a Matter node of its own on UDP 5540, an Aggregator on endpoint 1, which Google Home, Alexa and other ecosystems add to show the hub's devices. It keeps its fabrics and a setup code, made at its first start and never logged, in `bridge/` of the data directory, apart from the hub's fabric. `GET /api/v1/bridge` reports it, with the codes which add it. The devices are not shown through it yet.
+
 ### Changed
+
+- homewire builds on the go-matter of the coming v1.1 (its main branch, until it is released).
 
 - The README tells the requirements (OS, CPU, Bluetooth, network, devices, browser) and, apart, what was verified; the install steps download with `curl -f`, which fails instead of saving an error page as the package.
 

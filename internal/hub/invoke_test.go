@@ -78,7 +78,7 @@ func TestInvokeErrors(t *testing.T) {
 		want error
 	}{
 		{"unknown node", 9, Command{Endpoint: 1, Cluster: onOffClusterID, Command: 0x01}, ErrUnknownNode},
-		{"command outside the catalog", 7, Command{Endpoint: 1, Cluster: 0x0003, Command: 0x00}, command.ErrUnknownCommand},
+		{"command outside the catalog", 7, Command{Endpoint: 1, Cluster: 0x1234, Command: 0x00}, command.ErrUnknownCommand},
 		{"missing field", 7, Command{Endpoint: 1, Cluster: levelClusterID, Command: 0x04, Fields: map[string]any{"Level": 1}}, command.ErrMissingField},
 		{"value out of range", 7, Command{Endpoint: 1, Cluster: levelClusterID, Command: 0x04, Fields: map[string]any{"Level": 255, "TransitionTime": 0, "OptionsMask": 0, "OptionsOverride": 0}}, command.ErrInvalidValue},
 		{"timed command", 7, Command{Endpoint: 1, Cluster: doorLockClusterID, Command: 0x00}, ErrTimedCommand},
