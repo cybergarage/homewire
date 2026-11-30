@@ -17,6 +17,7 @@ package hub
 import (
 	"context"
 	"errors"
+	"github.com/cybergarage/go-matter/matter/encoding/tlv"
 	"io"
 	"log/slog"
 	"sync"
@@ -189,6 +190,9 @@ type fakeSession struct {
 	subClose  bool
 	invokes   []invokeCall
 	answer    InvokeStatus
+	result    InvokeResult
+	timed     []bool
+	writes    []writeCall
 	invokeErr error
 	removed   int
 	removeErr error
@@ -235,6 +239,30 @@ func (s *fakeSession) Invoke(_ context.Context, endpoint uint16, cluster, comman
 	defer s.mu.Unlock()
 	s.invokes = append(s.invokes, invokeCall{endpoint, cluster, command, fields})
 	return s.answer, s.invokeErr
+}
+
+func (s *fakeSession) InvokeCommand(_ context.Context, endpoint uint16, cluster, command uint32, fields []byte, timed bool) (InvokeResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.invokes = append(s.invokes, invokeCall{endpoint, cluster, command, fields})
+	s.timed = append(s.timed, timed)
+	return s.result, s.invokeErr
+}
+
+func (s *fakeSession) WriteAttribute(_ context.Context, path AttributePath, encode func(enc tlv.Encoder, tag tlv.Tag) error) (InvokeStatus, error) {
+	enc := tlv.NewEncoder()
+	if err := encode(enc, tlv.NewAnonymousTag()); err != nil {
+		return InvokeStatus{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.writes = append(s.writes, writeCall{path: path, data: enc.Bytes()})
+	return s.answer, s.invokeErr
+}
+
+type writeCall struct {
+	path AttributePath
+	data []byte
 }
 
 func (s *fakeSession) SubscribeAll(_ context.Context, handler func(Report), onError func(error)) (Subscription, error) {

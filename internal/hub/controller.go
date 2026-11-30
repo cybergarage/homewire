@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/cybergarage/go-matter/matter/encoding"
+	"github.com/cybergarage/go-matter/matter/encoding/tlv"
 )
 
 // Controller is what the hub needs from a Matter controller. The go-matter
@@ -80,6 +81,13 @@ type Session interface {
 	// Invoke invokes a command with its encoded CommandFields structure,
 	// and returns the status the node answered with.
 	Invoke(ctx context.Context, endpoint uint16, cluster, command uint32, fields []byte) (InvokeStatus, error)
+	// InvokeCommand invokes a command, in a timed interaction when timed,
+	// and returns what the node answered: its status, or its response
+	// command with the response's CommandFields as they arrived.
+	InvokeCommand(ctx context.Context, endpoint uint16, cluster, command uint32, fields []byte, timed bool) (InvokeResult, error)
+	// WriteAttribute writes an attribute, whose value encode encodes with
+	// the tag it is given, and returns the status the node answered with.
+	WriteAttribute(ctx context.Context, path AttributePath, encode func(enc tlv.Encoder, tag tlv.Tag) error) (InvokeStatus, error)
 	// RemoveFabric removes the hub's fabric from the node, which then
 	// ends the session. A node which no longer has the fabric is not an
 	// error. 11.18.6.12. RemoveFabric Command.
@@ -114,6 +122,17 @@ type InvokeStatus struct {
 	IMStatus uint8 `json:"status"`
 	// ClusterStatus is the cluster-specific status, when the node gave one.
 	ClusterStatus uint8 `json:"clusterStatus,omitempty"`
+}
+
+// InvokeResult is what a node answered an invoke with: a status, or a
+// response command with its fields.
+type InvokeResult struct {
+	Status InvokeStatus
+	// CommandID is the response command of an answer with data.
+	CommandID uint32
+	// Fields is the response's CommandFields structure, tagged
+	// ContextTag(1), as the node sent it; nil for a status.
+	Fields []byte
 }
 
 // Success reports whether the command succeeded.

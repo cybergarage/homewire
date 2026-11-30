@@ -20,7 +20,6 @@ import (
 	"testing"
 
 	"github.com/cybergarage/go-matter/matter/device"
-	"github.com/cybergarage/go-matter/matter/protocol/im"
 	"github.com/cybergarage/homewire/internal/hub"
 )
 
@@ -89,9 +88,9 @@ func lightNode(id uint64) hub.Node {
 	return node(id, attrs)
 }
 
-func newBridge(t *testing.T, dir string, relay Relay) *Bridge {
+func newBridge(t *testing.T, dir string, relayer Relayer) *Bridge {
 	t.Helper()
-	b, err := New(Config{DataDir: dir, Address: ":0", Relay: relay})
+	b, err := New(Config{DataDir: dir, Address: ":0", Relayer: relayer})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,11 +112,7 @@ func onOffOf(t *testing.T, ep *device.Endpoint) any {
 
 func TestShowALight(t *testing.T) {
 	dir := t.TempDir()
-	var relayed []string
-	b := newBridge(t, dir, func(nodeID uint64, endpoint uint16, c *device.Cluster, req *device.CommandRequest) im.CommandResult {
-		relayed = append(relayed, req.Name)
-		return im.CommandStatus(im.StatusSuccess)
-	})
+	b := newBridge(t, dir, nil)
 	n := lightNode(0x11)
 	if err := b.Show(n); err != nil {
 		t.Fatal(err)

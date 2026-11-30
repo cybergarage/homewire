@@ -25,10 +25,6 @@ import (
 	"github.com/cybergarage/homewire/internal/hub"
 )
 
-// Relay carries a command an ecosystem sent to an endpoint of a bridged
-// device on to the device: the node, and the node's endpoint.
-type Relay func(nodeID uint64, endpoint uint16, c *device.Cluster, req *device.CommandRequest) im.CommandResult
-
 // Exposed reports whether the bridge shows a node, as SetExposed set it.
 func (b *Bridge) Exposed(nodeID uint64) bool {
 	b.mutex.Lock()
@@ -119,10 +115,7 @@ func (b *Bridge) Show(n hub.Node) error {
 	shown := &shownNode{bridged: nil, endpoints: map[uint16]*device.Endpoint{}}
 	relay := func(endpoint uint16) device.EndpointCommandHandler {
 		return func(c *device.Cluster, req *device.CommandRequest) im.CommandResult {
-			if b.relay == nil {
-				return im.CommandStatus(im.StatusFailure)
-			}
-			return b.relay(n.ID, endpoint, c, req)
+			return b.relayCommand(n.ID, endpoint, c, req)
 		}
 	}
 	add := func(parent *device.Endpoint, real *realEndpoint) (*device.Endpoint, error) {
@@ -209,6 +202,11 @@ func (b *Bridge) Show(n hub.Node) error {
 		return fmt.Errorf("show node %016X: %w", n.ID, err)
 	}
 	b.shown[n.ID] = shown
+	if n.Status != hub.StatusOnline {
+		if err := shown.bridged.SetReachable(false); err != nil {
+			slog.Warn("bridge: setting Reachable", "node", nodeIDKey(n.ID), "error", err)
+		}
+	}
 	for _, a := range n.Attributes {
 		if a.Status != nil {
 			continue
@@ -230,7 +228,11 @@ func (b *Bridge) addClusters(nodeID uint64, ep *device.Endpoint, real *realEndpo
 	for _, o := range omitted {
 		slog.Debug("bridge: not shown", "node", nodeIDKey(nodeID), "endpoint", real.id, "element", o.String())
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	b.handleWrites(nodeID, ep, real)
+	return nil
 }
 
 // Hide removes the endpoints of a node the bridge shows; the node keeps
