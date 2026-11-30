@@ -30,6 +30,7 @@ import (
 	"github.com/cybergarage/go-matter/matter/config"
 	"github.com/cybergarage/go-matter/matter/credentials"
 	"github.com/cybergarage/go-matter/matter/encoding"
+	"github.com/cybergarage/go-matter/matter/encoding/tlv"
 	caseprotocol "github.com/cybergarage/go-matter/matter/protocol/case"
 	"github.com/cybergarage/go-matter/matter/protocol/im"
 	"github.com/cybergarage/go-matter/matter/store"
@@ -299,6 +300,42 @@ func (s *matterSession) Close() error { return s.node.Close() }
 // Invoke invokes a command. 8.8. Invoke Interaction.
 func (s *matterSession) Invoke(ctx context.Context, endpoint uint16, cluster, command uint32, fields []byte) (InvokeStatus, error) {
 	res, err := s.node.Invoke(ctx, im.EndpointID(endpoint), im.ClusterID(cluster), im.CommandID(command), fields)
+	if err != nil {
+		return InvokeStatus{}, err
+	}
+	return InvokeStatus{IMStatus: res.Status.IMStatus, ClusterStatus: res.Status.ClusterStatus}, nil
+}
+
+// timedInteraction is how long a timed invoke the hub relays stays valid
+// on the node: the time of the invoke itself, as chip-tool's default.
+const timedInteraction = 10 * time.Second
+
+// InvokeCommand invokes a command, timed when asked, and returns the
+// node's answer whole. 10.7.9. InvokeRequestMessage, 10.7.12.
+// TimedRequestMessage.
+func (s *matterSession) InvokeCommand(ctx context.Context, endpoint uint16, cluster, command uint32, fields []byte, timed bool) (InvokeResult, error) {
+	var res *im.InvokeResponse
+	var err error
+	if timed {
+		res, err = im.TimedInvoke(im.WithContext(ctx, s.node.Session()), im.EndpointID(endpoint), im.ClusterID(cluster), im.CommandID(command), fields, timedInteraction)
+	} else {
+		res, err = s.node.Invoke(ctx, im.EndpointID(endpoint), im.ClusterID(cluster), im.CommandID(command), fields)
+	}
+	if err != nil {
+		return InvokeResult{}, err
+	}
+	return InvokeResult{
+		Status:    InvokeStatus{IMStatus: res.Status.IMStatus, ClusterStatus: res.Status.ClusterStatus},
+		CommandID: uint32(res.CommandID),
+		Fields:    res.Fields,
+	}, nil
+}
+
+// WriteAttribute writes an attribute. 10.7.4. WriteRequestMessage.
+func (s *matterSession) WriteAttribute(ctx context.Context, path AttributePath, encode func(enc tlv.Encoder, tag tlv.Tag) error) (InvokeStatus, error) {
+	res, err := s.node.WriteAttribute(ctx, im.EndpointID(path.Endpoint), im.ClusterID(path.Cluster), im.AttributeID(path.Attribute), func(enc tlv.Encoder) error {
+		return encode(enc, tlv.NewContextTag(2))
+	})
 	if err != nil {
 		return InvokeStatus{}, err
 	}

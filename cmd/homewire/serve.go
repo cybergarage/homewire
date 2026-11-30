@@ -175,7 +175,7 @@ func serve(args []string) error {
 	// enabled.
 	var bridgeState server.BridgeState
 	if o.bridge {
-		b, err := bridge.New(bridge.Config{DataDir: o.dataDir, Address: ""})
+		b, err := bridge.New(bridge.Config{DataDir: o.dataDir, Address: "", Relayer: h})
 		if err != nil {
 			return fmt.Errorf("bridge: %w", err)
 		}

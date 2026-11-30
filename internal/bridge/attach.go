@@ -50,7 +50,17 @@ func (b *Bridge) Attach(src NodeSource) (detach func()) {
 			if err := b.Forget(c.NodeID); err != nil {
 				slog.Warn("bridge: forgetting a removed device", "node", nodeIDKey(c.NodeID), "error", err)
 			}
-		case hub.ChangeStatus, hub.ChangeNodeAdded, hub.ChangeCommissioning:
+		case hub.ChangeStatus:
+			// The hub's subscription tells best whether the device is
+			// reachable: it is lost after the hub's own retries.
+			switch c.Status {
+			case hub.StatusOnline:
+				b.setReachable(c.NodeID, true)
+			case hub.StatusOffline:
+				b.setReachable(c.NodeID, false)
+			case hub.StatusConnecting:
+			}
+		case hub.ChangeNodeAdded, hub.ChangeCommissioning:
 		}
 	})
 	for _, n := range src.Nodes() {

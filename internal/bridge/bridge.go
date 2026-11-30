@@ -64,9 +64,9 @@ type Config struct {
 	// Address is the UDP address the bridge listens on; empty means
 	// DefaultAddress.
 	Address string
-	// Relay carries the commands the ecosystems send to the devices
-	// shown; nil answers them with FAILURE.
-	Relay Relay
+	// Relayer carries the commands and the writes the ecosystems send to
+	// the devices shown; nil answers them with FAILURE.
+	Relayer Relayer
 }
 
 // Setup is the setup code of the bridge, which an ecosystem's app is given
@@ -95,7 +95,9 @@ type Bridge struct {
 	catalog    *datamodel.Catalog
 	devices    *devices
 	shown      map[uint64]*shownNode
-	relay      Relay
+	relayer    Relayer
+	// failures counts the relays to each node which failed in a row.
+	failures map[uint64]int
 }
 
 // New returns the bridge of cfg, with its setup code, made and kept the
@@ -161,7 +163,8 @@ func New(cfg Config) (*Bridge, error) {
 		catalog:    catalog,
 		devices:    devs,
 		shown:      map[uint64]*shownNode{},
-		relay:      cfg.Relay,
+		relayer:    cfg.Relayer,
+		failures:   map[uint64]int{},
 	}, nil
 }
 

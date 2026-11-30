@@ -18,6 +18,7 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"github.com/cybergarage/go-matter/matter/encoding/tlv"
 	"testing"
 
 	"github.com/cybergarage/go-matter/matter/datamodel/command"
@@ -142,5 +143,38 @@ func TestInvokeNeedsASession(t *testing.T) {
 	waitFor(t, h, 7, "offline", func(n Node) bool { return n.Status == StatusOffline })
 	if err := h.Invoke(context.Background(), 7, Command{Endpoint: 1, Cluster: onOffClusterID, Command: 0x01}); !errors.Is(err, ErrNodeOffline) {
 		t.Fatalf("Invoke() after the subscription ended = %v", err)
+	}
+}
+
+func TestRelay(t *testing.T) {
+	h, s := onlineHub(t)
+	s.mu.Lock()
+	s.result = InvokeResult{Status: InvokeStatus{}, CommandID: 0x01, Fields: []byte{0x35, 0x01, 0x18}}
+	s.mu.Unlock()
+	res, err := h.RelayCommand(context.Background(), 7, 1, onOffClusterID, 0x02, nil, true)
+	if err != nil || res.CommandID != 0x01 || len(res.Fields) != 3 {
+		t.Fatalf("RelayCommand = %+v, %v", res, err)
+	}
+	s.mu.Lock()
+	timed := s.timed
+	s.mu.Unlock()
+	if len(timed) != 1 || !timed[0] {
+		t.Fatalf("timed = %v", timed)
+	}
+	if _, err := h.RelayCommand(context.Background(), 9, 1, onOffClusterID, 0x02, nil, false); !errors.Is(err, ErrUnknownNode) {
+		t.Fatalf("an unknown node: %v", err)
+	}
+	status, err := h.RelayWrite(context.Background(), 7, AttributePath{Endpoint: 1, Cluster: onOffClusterID, Attribute: 0x4003}, func(enc tlv.Encoder, tag tlv.Tag) error {
+		enc.PutUnsigned1(tag, 2)
+		return nil
+	})
+	if err != nil || !status.Success() {
+		t.Fatalf("RelayWrite = %+v, %v", status, err)
+	}
+	s.mu.Lock()
+	writes := s.writes
+	s.mu.Unlock()
+	if len(writes) != 1 || writes[0].path.Attribute != 0x4003 {
+		t.Fatalf("writes = %+v", writes)
 	}
 }
