@@ -46,6 +46,8 @@ type Config struct {
 	// Hub is the Matter hub the API reports on; nil serves the API
 	// without one.
 	Hub HubState
+	// Bridge is the Matter bridge; nil when it does not run.
+	Bridge BridgeState
 	// UI is the built web UI (index.html at its root). When it has no
 	// index.html, the server answers with a notice instead.
 	UI fs.FS
@@ -81,8 +83,9 @@ type HubState interface {
 
 // Server serves the API and the web UI.
 type Server struct {
-	auth *auth.Authenticator
-	hub  HubState
+	auth   *auth.Authenticator
+	hub    HubState
+	bridge BridgeState
 
 	// streams is done when the event streams have to end.
 	streams      context.Context
@@ -94,7 +97,7 @@ type Server struct {
 
 // New returns a Server.
 func New(cfg Config) *Server {
-	s := &Server{auth: cfg.Auth, hub: cfg.Hub, ui: cfg.UI, heartbeat: streamHeartbeat}
+	s := &Server{auth: cfg.Auth, hub: cfg.Hub, bridge: cfg.Bridge, ui: cfg.UI, heartbeat: streamHeartbeat}
 	s.streams, s.closeStreams = newStreams()
 
 	mux := http.NewServeMux()
@@ -106,6 +109,7 @@ func New(cfg Config) *Server {
 	mux.HandleFunc("GET /signin", s.handleSignInLink)
 	// Protected.
 	mux.Handle("GET /api/v1/hub", s.protected(s.handleHub))
+	mux.Handle("GET /api/v1/bridge", s.protected(s.handleBridge))
 	mux.Handle("POST /api/v1/session/codes", s.protected(s.handleNewSignInCode))
 	mux.Handle("GET /api/v1/nodes", s.protected(s.handleNodes))
 	mux.Handle("GET /api/v1/nodes/{id}", s.protected(s.handleNode))

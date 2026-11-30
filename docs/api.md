@@ -124,6 +124,16 @@ curl -X POST -H 'Content-Type: application/json' \
 
 The hub does not log or keep the codes. `DELETE /nodes/{id}/share` closes the window. A node with a window open already answers `409` `busy`; an offline node `409` `node_offline`; a node which refused or did not answer, `502` `share_failed`. The web UI's device card has **Share with another app…**, with the QR code and the setup code.
 
+## The Matter bridge
+
+`GET /bridge` answers the state of the Matter bridge (`homewire serve -bridge`): `{"enabled": false}` when it does not run, and otherwise
+
+```json
+{"enabled": true, "port": 5540, "commissioningWindowOpen": true, "manualCode": "...", "qrCode": "MT:..."}
+```
+
+The codes add the bridge to an ecosystem while its commissioning window is open: while the bridge is on no ecosystem's fabric yet. They are the bridge's setup code, made at its first start and kept in its data directory; the hub does not log them, and the answer is not cached.
+
 ## Removing a node
 
 `DELETE /nodes/{id}` removes a node from the fabric and from the hub, and answers `{"fromDevice": true}`. With `?local=true`, a node which is offline or fails to leave the fabric is forgotten anyway, and the answer is `{"fromDevice": false}`: the device still holds the fabric. The clients are told with a `removed` event.

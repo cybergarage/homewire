@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/cybergarage/homewire/internal/auth"
+	"github.com/cybergarage/homewire/internal/bridge"
 	"github.com/cybergarage/homewire/internal/hub"
 	"github.com/cybergarage/homewire/internal/logbridge"
 	"github.com/cybergarage/homewire/internal/server"
@@ -52,6 +53,7 @@ type serveOptions struct {
 	dataDir      string
 	allowedHosts hostList
 	requireAuth  bool
+	bridge       bool
 	vendorID     uint16
 	logLevel     slog.Level
 }
@@ -65,6 +67,7 @@ func parseServeOptions(args []string) (serveOptions, error) {
 	logLevel := fs.String("log-level", "info", "log level: debug, info, warn or error")
 	fs.Var(&o.allowedHosts, "allowed-host", "host name by which browsers may reach the hub (repeatable); IP addresses and localhost are always allowed")
 	fs.BoolVar(&o.requireAuth, "require-auth", false, "require the access token on the loopback interface too")
+	fs.BoolVar(&o.bridge, "bridge", false, "run the Matter bridge, which shows the hub's devices to Google Home, Alexa and other ecosystems (UDP port 5540)")
 	if err := parseFlags(fs, args, "allowed-host"); err != nil {
 		return o, err
 	}
@@ -168,6 +171,27 @@ func serve(args []string) error {
 		}
 	}()
 
+	// The Matter bridge, a Matter node of its own on UDP 5540, when it is
+	// enabled.
+	var bridgeState server.BridgeState
+	if o.bridge {
+		b, err := bridge.New(bridge.Config{DataDir: o.dataDir, Address: ""})
+		if err != nil {
+			return fmt.Errorf("bridge: %w", err)
+		}
+		if err := b.Start(); err != nil {
+			return fmt.Errorf("bridge: %w", err)
+		}
+		defer func() {
+			if err := b.Stop(); err != nil {
+				slog.Warn("stopping the bridge", "error", err)
+			}
+		}()
+		// The setup code is not logged: the API and the UI show it.
+		slog.Info("the Matter bridge started", "port", b.Port(), "commissionable", b.CommissioningWindowOpen())
+		bridgeState = b
+	}
+
 	ui, err := web.Dist()
 	if err != nil {
 		return err
@@ -176,6 +200,7 @@ func serve(args []string) error {
 		Auth:         auth.NewAuthenticator(token, authRequired),
 		AllowedHosts: hostNames(o.listen, o.allowedHosts),
 		Hub:          h,
+		Bridge:       bridgeState,
 		UI:           ui,
 	})
 	srv := &http.Server{
