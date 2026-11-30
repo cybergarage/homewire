@@ -97,6 +97,12 @@ func loadCatalog() (*datamodel.Catalog, error) {
 	return catalog, catalogErr
 }
 
+// Catalog returns the data model catalog the hub checks commands with,
+// decoded once, for the bridge to share.
+func Catalog() (*datamodel.Catalog, error) {
+	return loadCatalog()
+}
+
 // EncodeCommand checks a command against its definition in the data model
 // catalog and encodes its fields. The errors of the command package
 // (command.ErrUnknownCommand, ErrMissingField, ...) say what is wrong.

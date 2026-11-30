@@ -8,7 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **The Matter bridge** (`homewire serve -bridge`, or `HOMEWIRE_BRIDGE=true`; off by default): a Matter node of its own on UDP 5540, an Aggregator on endpoint 1, which Google Home, Alexa and other ecosystems add to show the hub's devices. It keeps its fabrics and a setup code, made at its first start and never logged, in `bridge/` of the data directory, apart from the hub's fabric. `GET /api/v1/bridge` reports it, with the codes which add it. The devices are not shown through it yet.
+- **The Matter bridge** (`homewire serve -bridge`, or `HOMEWIRE_BRIDGE=true`; off by default): a Matter node of its own on UDP 5540, an Aggregator on endpoint 1, which Google Home, Alexa and other ecosystems add to show the hub's devices. It keeps its fabrics and a setup code, made at its first start and never logged, in `bridge/` of the data directory, apart from the hub's fabric. `GET /api/v1/bridge` reports it, with the codes which add it. The devices to show are chosen in a later change.
+- The bridge shows a device of the hub as it is: a Bridged Node under the Aggregator, with the device's Bridged Device Basic Information (its own UniqueID, vendor and product names, serial number) and the device types, server clusters, features, attributes and accepted commands of its endpoints; a device of several endpoints, such as a power strip, as endpoints under a Bridged Node of its own. The values follow the hub's reports. Groups, Scenes Management and Binding are not shown, as their state is each fabric's. A device keeps its endpoint numbers across restarts and when hidden and shown again (`bridge/devices.json`); a device removed from the hub is forgotten.
 
 ### Changed
 

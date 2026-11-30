@@ -30,10 +30,12 @@ import (
 	"sync"
 
 	"github.com/cybergarage/go-matter/matter/credentials/testcreds"
+	"github.com/cybergarage/go-matter/matter/datamodel"
 	"github.com/cybergarage/go-matter/matter/device"
 	"github.com/cybergarage/go-matter/matter/encoding"
 	"github.com/cybergarage/go-matter/matter/store"
 	"github.com/cybergarage/go-matter/matter/types"
+	"github.com/cybergarage/homewire/internal/hub"
 )
 
 const (
@@ -62,6 +64,9 @@ type Config struct {
 	// Address is the UDP address the bridge listens on; empty means
 	// DefaultAddress.
 	Address string
+	// Relay carries the commands the ecosystems send to the devices
+	// shown; nil answers them with FAILURE.
+	Relay Relay
 }
 
 // Setup is the setup code of the bridge, which an ecosystem's app is given
@@ -87,6 +92,10 @@ type Bridge struct {
 	aggregator *device.Endpoint
 	setup      Setup
 	started    bool
+	catalog    *datamodel.Catalog
+	devices    *devices
+	shown      map[uint64]*shownNode
+	relay      Relay
 }
 
 // New returns the bridge of cfg, with its setup code, made and kept the
@@ -101,6 +110,15 @@ func New(cfg Config) (*Bridge, error) {
 		return nil, fmt.Errorf("bridge setup code: %w", err)
 	}
 	kv, err := store.NewFileKVStore(filepath.Join(dir, storeDirName))
+	if err != nil {
+		return nil, err
+	}
+	devs, err := loadDevices(filepath.Join(dir, devicesFileName))
+	if err != nil {
+		return nil, err
+	}
+	// The hub's catalog, decoded once for both.
+	catalog, err := hub.Catalog()
 	if err != nil {
 		return nil, err
 	}
@@ -125,6 +143,7 @@ func New(cfg Config) (*Bridge, error) {
 		device.WithDeviceType(device.AggregatorDeviceType.ID),
 		device.WithDeviceName(ProductName),
 		device.WithAttestationProvider(attestation),
+		device.WithCatalog(catalog),
 	)
 	if err != nil {
 		return nil, err
@@ -133,7 +152,17 @@ func New(cfg Config) (*Bridge, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Bridge{mutex: sync.Mutex{}, dev: dev, aggregator: aggregator, setup: setup, started: false}, nil
+	return &Bridge{
+		mutex:      sync.Mutex{},
+		dev:        dev,
+		aggregator: aggregator,
+		setup:      setup,
+		started:    false,
+		catalog:    catalog,
+		devices:    devs,
+		shown:      map[uint64]*shownNode{},
+		relay:      cfg.Relay,
+	}, nil
 }
 
 // Start starts the bridge: it listens, and advertises itself, as
