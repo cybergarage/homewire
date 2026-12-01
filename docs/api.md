@@ -55,6 +55,7 @@ A node:
 | `status` | `{"node": id, "status": "...", "error": "..."}` | A node's status changed |
 | `attributes` | `{"node": id, "priming": bool, "attributes": [...]}` | Attributes changed. With `priming` true they are the whole state of the node and replace what the client holds |
 | `node` | node | A node joined the hub |
+| `events` | `{"node": id, "events": [event]}` | Events a node emitted, such as a switch's press: each with `endpoint`, `cluster`, `event`, `number`, `priority` and `data`, its fields by context tag. Those which happened before the hub subscribed are not told |
 | `removed` | `{"node": id}` | A node was removed from the hub |
 | `commissioning` | `{"commissioning": commissioning}` | A commissioning started or ended |
 

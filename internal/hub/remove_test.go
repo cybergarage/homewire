@@ -225,3 +225,28 @@ func TestShareNode(t *testing.T) {
 		t.Fatalf("offline: %v", err)
 	}
 }
+
+func TestEventsAreToldButNotThoseOfTheFirstReport(t *testing.T) {
+	ctl := newFakeController(NodeRecord{NodeID: 7})
+	h := newHub(t, ctl)
+	changes, remove := listen(h)
+	defer remove()
+	if err := h.Start(); err != nil {
+		t.Fatal(err)
+	}
+	s := nextSession(t, ctl)
+	press := Event{Endpoint: 1, Cluster: 0x003B, Event: 0x01, Number: 3, Priority: 1, Data: map[string]any{"0": uint64(1)}}
+	s.report(Report{Priming: true, Attributes: []AttributeReport{onOff(1, true)}, Events: []Event{press}})
+	waitFor(t, h, 7, "online", func(n Node) bool { return n.Status == StatusOnline })
+	press.Number = 4
+	s.report(Report{Events: []Event{press}})
+	var told []Event
+	for _, c := range changes() {
+		if c.Kind == ChangeEvents {
+			told = append(told, c.Events...)
+		}
+	}
+	if len(told) != 1 || told[0].Number != 4 {
+		t.Errorf("events told: %+v, want the one numbered 4", told)
+	}
+}

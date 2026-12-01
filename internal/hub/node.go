@@ -136,6 +136,15 @@ func (w *nodeWorker) handleReport(r Report) {
 	w.mu.Unlock()
 
 	w.setStatusLocked(StatusOnline, nil)
+	// The events of a first report happened before: only new ones are
+	// told.
+	if !r.Priming && len(r.Events) != 0 {
+		for _, e := range r.Events {
+			w.hub.log.Info("event", "node", hexID(w.rec.NodeID), "endpoint", e.Endpoint,
+				"cluster", fmt.Sprintf("0x%04X", e.Cluster), "event", fmt.Sprintf("0x%02X", e.Event), "number", e.Number)
+		}
+		w.hub.notify(Change{NodeID: w.rec.NodeID, Kind: ChangeEvents, Status: StatusOnline, Events: r.Events})
+	}
 	if len(reported) == 0 {
 		return
 	}

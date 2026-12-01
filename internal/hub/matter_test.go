@@ -103,7 +103,9 @@ func startLightWithStore(t *testing.T) (*cluster.OnOff, store.DeviceStore) {
 		t.Fatal(err)
 	}
 	light := cluster.NewOnOff()
-	light.Register(ep)
+	if err := light.Register(ep); err != nil {
+		t.Fatal(err)
+	}
 	if err := dev.Start(); err != nil {
 		t.Skipf("the device cannot advertise here: %v", err)
 	}

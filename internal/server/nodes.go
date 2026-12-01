@@ -119,6 +119,12 @@ type attributesEvent struct {
 	Attributes []hub.Attribute `json:"attributes"`
 }
 
+// eventsEvent tells the events a node emitted.
+type eventsEvent struct {
+	Node   string      `json:"node"`
+	Events []hub.Event `json:"events"`
+}
+
 type removedEvent struct {
 	Node string `json:"node"`
 }
@@ -133,6 +139,8 @@ func changeEvent(c hub.Change) streamEvent {
 		return streamEvent{name: "attributes", data: attributesEvent{Node: nodeIDText(c.NodeID), Priming: c.Priming, Attributes: c.Attributes}}
 	case c.Kind == hub.ChangeNodeAdded && c.Node != nil:
 		return streamEvent{name: "node", data: newNodeJSON(*c.Node)}
+	case c.Kind == hub.ChangeEvents:
+		return streamEvent{name: "events", data: eventsEvent{Node: nodeIDText(c.NodeID), Events: c.Events}}
 	case c.Kind == hub.ChangeNodeRemoved:
 		return streamEvent{name: "removed", data: removedEvent{Node: nodeIDText(c.NodeID)}}
 	case c.Kind == hub.ChangeCommissioning && c.Commissioning != nil:
