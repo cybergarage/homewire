@@ -79,7 +79,25 @@ const (
 	ChangeCommissioning ChangeKind = "commissioning"
 	// ChangeNodeRemoved is a node which was removed from the hub.
 	ChangeNodeRemoved ChangeKind = "removed"
+	// ChangeEvents are events a node emitted, such as a switch's press,
+	// in Events; the events a subscription's first report holds, which
+	// happened before, are not told.
+	ChangeEvents ChangeKind = "events"
 )
+
+// Event is an event a node emitted (7.14).
+type Event struct {
+	Endpoint uint16 `json:"endpoint"`
+	Cluster  uint32 `json:"cluster"`
+	Event    uint32 `json:"event"`
+	// Number orders the events of the node.
+	Number uint64 `json:"number"`
+	// Priority is 0 for debug, 1 for info, 2 for critical.
+	Priority uint8 `json:"priority"`
+	// Data holds the event's fields, as Attribute.Value holds a value: a
+	// structure by context tag.
+	Data any `json:"data"`
+}
 
 // Change is told to the listeners of a hub when the state of a node changes.
 type Change struct {
@@ -97,6 +115,8 @@ type Change struct {
 	Node *Node
 	// Commissioning is the commissioning, for ChangeCommissioning.
 	Commissioning *Commissioning
+	// Events are the events, for ChangeEvents.
+	Events []Event
 }
 
 func sortAttributes(attrs []Attribute) {

@@ -46,6 +46,8 @@ func (b *Bridge) Attach(src NodeSource) (detach func()) {
 			if n, ok := src.Node(c.NodeID); ok {
 				b.show(n)
 			}
+		case hub.ChangeEvents:
+			b.Emit(c.NodeID, c.Events)
 		case hub.ChangeNodeRemoved:
 			if err := b.Forget(c.NodeID); err != nil {
 				slog.Warn("bridge: forgetting a removed device", "node", nodeIDKey(c.NodeID), "error", err)

@@ -402,9 +402,12 @@ func (s *matterSession) SubscribeAll(ctx context.Context, handler func(Report), 
 		// all three. 10.6.2. AttributePathIB.
 		paths = []im.AttributeRequestPath{{}}
 	}
+	// The events too, of every endpoint and cluster (an EventPathIB
+	// without them is a wildcard, 10.6.8), for the bridge to relay.
 	return subscriber.Subscribe(ctx,
 		paths,
 		func(r *im.Report) { handler(convertReport(r)) },
+		im.WithEvents(im.EventRequestPath{Endpoint: nil, Cluster: nil, Event: nil, IsUrgent: false}),
 		im.WithSubscribeErrorHandler(onError))
 }
 
@@ -427,6 +430,19 @@ func convertReport(r *im.Report) Report {
 			rep.Value = jsonValue(a.Value)
 		}
 		out.Attributes = append(out.Attributes, rep)
+	}
+	for _, e := range r.Events {
+		if e.Status != nil || e.Data == nil {
+			continue
+		}
+		out.Events = append(out.Events, Event{
+			Endpoint: uint16(e.Path.Endpoint),
+			Cluster:  uint32(e.Path.Cluster),
+			Event:    uint32(e.Path.Event),
+			Number:   e.EventNumber,
+			Priority: uint8(e.Priority),
+			Data:     jsonValue(e.Data),
+		})
 	}
 	return out
 }

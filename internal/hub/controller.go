@@ -166,4 +166,6 @@ type Report struct {
 	// current value of every attribute rather than changes.
 	Priming    bool
 	Attributes []AttributeReport
+	// Events are the events of the report, in the order of their numbers.
+	Events []Event
 }
